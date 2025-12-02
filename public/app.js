@@ -19,7 +19,8 @@ let iso3Map = null;
 // ==========================
 // 🔑 API KEYS (TEST ONLY — REVOKE AFTER)
 // ==========================
-const BASE_URL = "http://127.0.0.1:8888"; // Change to deployed backend URL if on Vercel
+// 💡 CRITICAL FIX: Switch from 127.0.0.1 to localhost for Windows compatibility
+const BASE_URL = "http://localhost:8888"; 
 const SPOTIFY_API_URL = `${BASE_URL}/api/spotify`;
 const AI_API_URL = `${BASE_URL}/api/ai`;
 
@@ -377,3 +378,45 @@ async function startRecordingFlow() {
 if (micBtn) {
     micBtn.addEventListener('click', startRecordingFlow);
 }
+
+// ==========================
+// TOOLTIP & CAMERA
+// ==========================
+world.onPolygonHover(f => {
+  tooltip.style.display = f ? "block" : "none";
+  tooltip.textContent = f ? f.properties.name || "Unknown" : "";
+});
+world.onPointHover(p => {
+  tooltip.style.display = p ? "block" : "none";
+  tooltip.textContent = p ? p.name : "";
+});
+document.addEventListener("mousemove", e => {
+  tooltip.style.left = (e.clientX+12)+"px";
+  tooltip.style.top = (e.clientY+12)+"px";
+});
+
+// ==========================
+// RESIZE & PULSE (ROTATION)
+// ==========================
+function resize() {
+  world.width([window.innerWidth]);
+  world.height([window.innerHeight]);
+}
+window.addEventListener("resize", resize);
+resize();
+
+function pulse(t){
+  requestAnimationFrame(pulse);
+  
+  if (!world || typeof world.rotation === 'undefined') return; 
+
+  world.rotation.set(0, t * 0.0003, 0); 
+
+  const pts = world.pointsData();
+  if(!pts) return;
+  pts.forEach(p=>{
+    p.size = 0.03 + 0.04*Math.abs(Math.sin((t*0.002)+(p.lat||0)));
+  });
+  world.pointAltitude(d=>d.size);
+}
+pulse();
