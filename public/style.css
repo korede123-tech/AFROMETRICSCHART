@@ -1,0 +1,104 @@
+/* public/style.css */
+
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    background-color: #000000;
+    color: #00ffd6;
+}
+
+#globe {
+    width: 100vw;
+    height: 100vh;
+}
+
+#header {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    text-shadow: 0 0 5px rgba(0, 255, 214, 0.5);
+    pointer-events: none; /* Ignore clicks on the header text itself */
+}
+
+#header h1 {
+    margin: 0;
+    font-size: 2.5em;
+    color: #00ffc8;
+}
+
+#header p {
+    margin-top: 5px;
+    font-size: 1em;
+}
+
+#search-panel {
+    margin-top: 15px;
+    pointer-events: all; /* Allow interaction with input/button */
+}
+
+#search {
+    padding: 8px;
+    border: 1px solid #00ffd6;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    width: 200px;
+    box-shadow: 0 0 5px #00ffd6;
+}
+
+#search-btn {
+    padding: 8px 15px;
+    border: none;
+    background: #00ffd6;
+    color: #000;
+    cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s;
+}
+
+#search-btn:hover {
+    background: #00ccaa;
+}
+
+#tooltip {
+    position: absolute;
+    padding: 5px 10px;
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid #00ffd6;
+    color: #fff;
+    z-index: 1000;
+    pointer-events: none;
+    display: none;
+}
+
+/* Floating Card for Country Data */
+#card {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 350px;
+    max-height: 80vh;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.95);
+    border: 2px solid #00ffd6;
+    box-shadow: 0 0 20px rgba(0, 255, 214, 0.8);
+    color: #e0fafa;
+    z-index: 99;
+    transform: translateX(120%);
+    transition: transform 0.5s ease-out;
+    overflow-y: auto;
+}
+
+#card.show {
+    transform: translateX(0);
+}
+
+#card-close {
+    margin-top: 15px;
+    padding: 5px 10px;
+    background: #ff0077;
+    color: white;
+    border: none;
+    cursor: pointer;
+}

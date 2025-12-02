@@ -1,0 +1,12 @@
+{
+    "NG": [
+      { "name": "Essence", "artist": "Wizkid ft. Tems", "preview_url": "audio/essence.mp3" },
+      { "name": "Soco", "artist": "Starboy", "preview_url": "audio/soco.mp3" },
+      { "name": "Ye", "artist": "Burna Boy", "preview_url": "audio/ye.mp3" }
+    ],
+    "US": [
+      { "name": "Blinding Lights", "artist": "The Weeknd", "preview_url": "audio/blinding-lights.mp3" },
+      { "name": "Levitating", "artist": "Dua Lipa", "preview_url": "audio/levitating.mp3" }
+    ]
+  }
+  
