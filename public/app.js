@@ -272,7 +272,7 @@ function handleAICommand(command) {
         handleSearch(); 
     } else if (command.command === 'VIDEO_SEARCH') {
         const query = encodeURIComponent(command.value);
-        const url = `http://googleusercontent.com/youtube.com/results?search_query=${query} official video`;
+        const url = `http://localhost:8888/youtube.com/results?search_query=${query} official video`;
         window.open(url, '_blank');
         sendTextToSpeech(`Searching for ${command.value} music and video results now.`);
     } else {
