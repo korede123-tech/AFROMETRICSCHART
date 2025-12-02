@@ -7,7 +7,7 @@ const { Headers, Request, Response, FormData: FetchFormData } = fetch;
 const dotenv = require('dotenv');
 const cors = require('cors');
 const path = require('path');
-const OpenAI = require('openai'); // RETAINED for Whisper (STT)
+const OpenAI = require('openai'); // RETAINED for Whisper (STT) - though unused below
 const Cohere = require('cohere-ai'); // 💡 Cohere SDK Import
 const fs = require('fs');
 const multer = require('multer');
@@ -40,8 +40,7 @@ const openai = new OpenAI({
 }); 
 
 // 💡 CONFIG 2: Cohere client (Used for NLP/Command Execution)
-// FIX: Use the SDK class directly from the require statement for safety
-const cohere = new Cohere.CohereClient({ // <-- CRITICAL: Use the constructor exported by the required module
+const cohere = new Cohere.CohereClient({
     token: process.env.COHERE_API_KEY,
 });
 
@@ -368,7 +367,7 @@ app.post('/api/ai/voice', upload.single('audio'), async (req, res) => {
 
     try {
         // 🛑 STEP 2: STT (Transcription) - MOCK USER INPUT 🛑
-        // We skip the API call since the quota is exceeded. Cohere will process this text.
+        // Since OpenAI is blocked by quota, we skip the API call and insert a test query.
         const userQuery = "I want to search for Burna Boy's new video."; 
 
         const systemMessage = `You are the AfroMetrics AI assistant. Analyze the user's audio query. 
@@ -392,7 +391,7 @@ app.post('/api/ai/voice', upload.single('audio'), async (req, res) => {
             const funcCall = choice.tool_calls[0].function;
             const args = funcCall.arguments;
 
-            // Send command back to the frontend to execute the search
+            // Send command back to the frontend
             return res.json({
                 command: 'VIDEO_SEARCH', 
                 value: args.artist_name,
