@@ -1,0 +1,31 @@
+{
+  "name": "afrometrics",
+  "version": "1.0.0",
+  "description": "A minimal system that: 1. Listens to your voice 2. Converts to text 3. Generates a reply 4. Speaks back with Bisi’s voice using ElevenLabs TTS",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://korede123-tech@github.com/korede123-tech/Bisi-voice.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/korede123-tech/Bisi-voice/issues"
+  },
+  "homepage": "https://github.com/korede123-tech/Bisi-voice#readme",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^4.22.1",
+    "form-data": "^4.0.5",
+    "multer": "^1.4.5-lts.1",
+    "node-fetch": "^2.7.0"
+  }
+}
