@@ -5,10 +5,12 @@
   "type": "module", 
   "dependencies": {
     "express": "^4.22.1",
-    "cors": "^2.8.5",
+    "cors": "^2.8.5",      
     "dotenv": "^16.4.1",
     "openai": "^4.66.1",
-    "node-fetch": "^2.7.0"
+    "node-fetch": "^2.7.0",
+    "multer": "^2.0.2",     
+    "axios": "^1.13.2"    
   },
   "scripts": {
     "start": "node server.js",
