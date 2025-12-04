@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>AfroMetrics - Voice Enabled</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<title>AfroMetrics - Global Focus</title>
+
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
 
@@ -37,20 +37,23 @@ max-width: 600px;
 display: flex;
 gap: 10px;
 justify-content: center;
-align-items: center; /* Align items vertically */
+align-items: center;
 width: 100%;
 }
 
+/* 🎯 TWEAKED: Darker background for search input */
 #search {
 flex: 1;
 padding: 12px 20px;
 border-radius: 30px;
 border: 1px solid #00ffff;
-background: rgba(0,0,0,0.6);
+background: rgba(0, 0, 0, 0.7); /* Increased opacity for darker look */
 color: #fff;
 font-family: 'Orbitron', sans-serif;
 font-size: 16px;
 outline: none;
+/* Adjusted width since mic button is gone */
+min-width: 300px; 
 }
 #search::placeholder { color: #0088aa; }
 
@@ -67,35 +70,7 @@ transition: background 0.3s;
 }
 #search-btn:hover { background: #fff; box-shadow: 0 0 15px #00ffff; }
 
-/* 💥 Mic Button Style */
-#mic-btn {
-width: 44px;
-height: 44px;
-border-radius: 50%;
-border: none;
-background: #ff0077; /* Neon Pink/Red */
-color: #fff;
-font-size: 1.2em;
-cursor: pointer;
-display: flex;
-align-items: center;
-justify-content: center;
-transition: background 0.3s, box-shadow 0.3s;
-padding: 0;
-}
-
-#mic-btn.active {
-background: #00ff00; /* Green when recording */
-box-shadow: 0 0 15px #00ff00;
-animation: pulse-mic 1.5s infinite;
-}
-
-@keyframes pulse-mic {
-0% { box-shadow: 0 0 0 0 rgba(0, 255, 0, 0.7); }
-70% { box-shadow: 0 0 0 10px rgba(0, 255, 0, 0); }
-100% { box-shadow: 0 0 0 0 rgba(0, 255, 0, 0); }
-}
-
+/* REMOVED: Mic Button Style & pulse-mic animation */
 
 /* GLOBE & UI */
 #globe {
@@ -111,15 +86,16 @@ z-index: 0;
 position: fixed;
 pointer-events: none;
 z-index: 30;
-background: rgba(0,0,0,0.8);
-padding: 8px 12px;
-border: 1px solid #00ffff;
-border-radius: 4px;
+background: rgba(0,0,0,0.8); /* Darker opacity */
+padding: 6px 12px;
+border-radius: 6px;
 color: #00ffd6;
 display: none;
 font-size: 14px;
+border: none;
 }
 
+/* 🎯 TWEAKED: Darker background for the card, retaining blur and original button style */
 #card {
 position: absolute;
 left: 20px;
@@ -127,30 +103,32 @@ bottom: 20px;
 width: 340px;
 max-height: 60vh;
 overflow-y: auto;
-background: rgba(0, 10, 20, 0.85);
-backdrop-filter: blur(10px);
+background: rgba(0, 10, 20, 0.9); /* Very dark, high opacity for a rich, dark base */
+backdrop-filter: blur(8px); /* Slightly increased blur for more separation */
 padding: 20px;
-border: 1px solid #00ffff;
 border-radius: 12px;
 color: #00ffd6;
-box-shadow: 0 0 25px rgba(0,255,214,0.2);
+box-shadow: 0 0 25px rgba(0,255,214,0.3);
 z-index: 25;
 display: none;
+border: 1px solid rgba(0, 255, 255, 0.2); /* Added a subtle light border */
 }
 
+/* Close button style matching the first code block's look */
 #card-close {
 width: 100%;
-background: rgba(0, 255, 214, 0.2);
-border: 1px solid #00ffff;
+background: #00ffd6;
+border: none;
 padding: 8px;
 border-radius: 6px;
 cursor: pointer;
-color: #fff;
+color: #000;
 font-weight: bold;
 margin-top: 15px;
 font-family: 'Orbitron', sans-serif;
 }
-#card-close:hover { background: rgba(0, 255, 214, 0.4); }
+#card-close:hover { background: #fff; }
+
 </style>
 </head>
 
@@ -162,9 +140,6 @@ font-family: 'Orbitron', sans-serif;
 <div id="search-panel">
 <input id="search" placeholder="Enter Artist (e.g. Burna Boy)">
 <button id="search-btn">Search</button>
-<button id="mic-btn">
-<i class="fas fa-microphone"></i>
-</button>
 </div>
 </div>
 

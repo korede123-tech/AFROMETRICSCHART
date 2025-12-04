@@ -2,7 +2,7 @@
   "name": "afrometrics",
   "version": "1.0.0",
   "main": "server.js",
-  "type": "commonjs",
+  "type": "module", 
   "dependencies": {
     "express": "^4.22.1",
     "cors": "^2.8.5",
@@ -11,6 +11,7 @@
     "node-fetch": "^2.7.0"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node server.js"
   }
 }
