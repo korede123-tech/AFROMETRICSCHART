@@ -10,8 +10,9 @@ const cardClose = document.getElementById('card-close');
 const searchInput = document.getElementById("search");
 const searchBtn = document.getElementById("search-btn");
 
-// FIX: Correct BASE_URL separation
-const BASE_URL = "http://127.0.0.1:8888"; 
+// 💡 FIX 1 (PORTABILITY): Remove hardcoded BASE_URL. Use empty string for relative paths.
+// The browser will automatically use the current host (e.g., your laptop's address or Vercel's domain).
+const BASE_URL = ""; 
 const SPOTIFY_API_URL = `${BASE_URL}/api/spotify`;
 const AI_API_URL = `${BASE_URL}/api/ai`; 
 
@@ -34,6 +35,7 @@ const AFROBEATS_ARTISTS = [
  */
 async function searchArtist(query) {
   try {
+    // 💡 FIX 2 (PORTABILITY): Uses relative path for API endpoint
     const res = await fetch(`${SPOTIFY_API_URL}/search?q=${encodeURIComponent(query)}`); 
     // Backend now returns { artist: {...}, topTracks: [...] }
     return await res.json(); 
@@ -45,6 +47,7 @@ async function searchArtist(query) {
 
 async function getCountryTrending(countryCode) {
   try {
+    // 💡 FIX 3 (PORTABILITY): Uses relative path for API endpoint
     const res = await fetch(`${SPOTIFY_API_URL}/country?countryCode=${encodeURIComponent(countryCode)}`); 
     return await res.json(); 
   } catch (e) {
@@ -53,11 +56,11 @@ async function getCountryTrending(countryCode) {
   }
 }
 
-// 💡 FIX 2: Function to load the country code map (local fetch)
+// 💡 FIX 4 (PORTABILITY): Function to load the country code map (local fetch)
 async function loadIso3Map() {
     if (iso3Map) return iso3Map;
     try {
-        // Assume countries.json is now in the /public/ directory
+        // Uses relative path for local asset fetch
         const response = await fetch(`${BASE_URL}/countries.json`); 
         iso3Map = await response.json();
         return iso3Map;
