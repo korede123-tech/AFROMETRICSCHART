@@ -207,10 +207,17 @@ function showMusicCard(title, tracks, artist = null) {
     
     // 💥 NEW: Helper function to check if a track/artist is Afrobeats (for highlighting)
     const isAfrobeats = (track) => {
+        // CRITICAL FIX: Ensure 'track' is valid before trying to read properties
+        if (!track) return false; 
+        
+        // Safely assign properties, defaulting to empty string
         const artistName = track.artistName || '';
+        const trackTitle = track.title || ''; 
+        
         return AFROBEATS_ARTISTS.some(afroArtist => 
+            // Use the safely defined variables
             artistName.toLowerCase().includes(afroArtist.toLowerCase()) || 
-            track.title.toLowerCase().includes(afroArtist.toLowerCase()) // Check for featured artists in title
+            trackTitle.toLowerCase().includes(afroArtist.toLowerCase()) // Check for featured artists in title
         );
     };
 

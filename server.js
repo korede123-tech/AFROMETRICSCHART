@@ -121,6 +121,7 @@ apiRouter.get("/spotify/token", async (req, res) => {
   const token = Buffer.from(`${SPOTIFY_CLIENT_ID}:${SPOTIFY_CLIENT_SECRET}`).toString("base64");
 
   try {
+      // 💥 FIX: Use correct Spotify token URL
       const response = await fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
         headers: {
@@ -156,7 +157,8 @@ async function getSpotifyPreview(trackName, artistName, accessToken) {
     }
 
     const query = encodeURIComponent(`${trackName} artist:${artistName}`);
-    const searchUrl = `https://developer.spotify.com/documentation/web-api/reference/get-users-top-artists-and-tracks{query}&type=track&limit=1`;
+    // 💥 FIX: Use correct Spotify search URL
+    const searchUrl = `https://api.spotify.com/v1/search?q=${query}&type=track&limit=1`;
     
     try {
         const res = await fetch(searchUrl, {
@@ -187,6 +189,7 @@ apiRouter.get("/spotify/search", async (req, res) => {
         
         const q = encodeURIComponent(req.query.q);
 
+        // 💥 FIX: Use correct Spotify search URL
         const spotifyRes = await fetch(`https://api.spotify.com/v1/search?q=${q}&type=artist,track&limit=5`, {
             headers: { 'Authorization': `Bearer ${access_token}` }
         });
