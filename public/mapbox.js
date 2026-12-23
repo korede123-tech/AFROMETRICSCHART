@@ -1,6 +1,6 @@
-import "dotenv/config";
-
-mapboxgl.accessToken = process.env.MAPBOX_TOKEN;
+// This optional module is browser-side; server environment variables are not
+// available here. Configure a public token on window before loading this file.
+mapboxgl.accessToken = window.MAPBOX_TOKEN || "";
 
 // init map
 const map = new mapboxgl.Map({

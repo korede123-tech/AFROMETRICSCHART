@@ -11,18 +11,19 @@ const searchInput = document.getElementById("search");
 const searchBtn = document.getElementById("search-btn");
 
 // FIX: Correct BASE_URL separation
-const BASE_URL = "http://127.0.0.1:8888"; 
+const BASE_URL = window.location.origin;
 const SPOTIFY_API_URL = `${BASE_URL}/api/spotify`;
 const AI_API_URL = `${BASE_URL}/api/ai`; 
 
-// Voice elements
-const micBtn = document.getElementById('mic-btn'); 
-let mediaRecorder;
-let audioChunks = [];
-let audio;
-
 // ISO 3166 Cache
 let iso3Map = null;
+
+// List of major Afrobeats artists for filtering (Used ONLY for highlighting now)
+const AFROBEATS_ARTISTS = [
+    'Wizkid', 'Burna Boy', 'Davido', 'Rema', 'Tems', 'Asake', 'Tiwa Savage', 
+    'Fireboy DML', 'CKay', 'Ayra Starr', 'Patoranking', 'Omah Lay', 'Teni', 'Libianca', 'Tyla'
+];
+
 
 // ==========================
 // API FUNCTIONS
@@ -74,6 +75,7 @@ async function loadIso3Map() {
 // 💡 NEW: Function to handle country highlighting on the globe
 function highlightCountries(iso3CodeList) {
     
+    // Ensure world.polygonsData() is called with fresh data to trigger update
     world.polygonsData(world.polygonsData().map(d => {
         d.highlight = iso3CodeList.includes(d.id);
         return d;
@@ -81,9 +83,10 @@ function highlightCountries(iso3CodeList) {
     .polygonCapColor(d => {
         // Highlight Nigeria (NGA, Alpha-3) in the original color
         if (d.id === 'NGA') return 'rgba(0, 255, 214, 0.8)'; 
-        // Highlight countries from search results in a new color (Orange/Gold)
+        // Highlight countries from search results in a new color (Orange-Gold)
         if (d.highlight) return 'rgba(255, 165, 0, 0.9)'; 
-        return '#00ffd6'; // Default color
+        // Default color must be returned from the function
+        return '#00ffd6'; 
     });
 }
 
@@ -95,10 +98,11 @@ if(typeof THREE === 'undefined') {
     console.error("THREE.js is not loaded. Ensure globe.gl script is loaded first.");
 }
 
+// 🎯 Reverting to the exact properties that produced the correct visual look (Image 2)
 const world = Globe()(container)
   .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
   .bumpImageUrl("https://unpkg.com/three-globe/example/img/earth-topology.png")
-  .backgroundColor("rgba(0,0,0,0)")
+  .backgroundColor("rgba(0,0,0,0)") // Set background to transparent so CSS background shows
   .showAtmosphere(true)
   .atmosphereColor("#00ffd6")
   .atmosphereAltitude(0.20) 
@@ -115,10 +119,24 @@ earthMat.transparent = true;
 earthMat.opacity = 0.85;
 if (typeof THREE !== 'undefined') {
     const THREE = window.THREE; // Ensure THREE is correctly referenced from global scope if available
+    
+    // 💡 LIGHTING: Ensuring correct light levels for the visual style
+    
+    // Remove the previously added lights to prevent double lighting
+    world.scene().children = world.scene().children.filter(child => 
+        !child.isAmbientLight && !child.isDirectionalLight
+    );
+    
+    // 1. Set the background color of the 3D scene to almost black
+    world.renderer().setClearColor(0x000000); 
+
     earthMat.emissive = new THREE.Color("#00ffd6");
     earthMat.emissiveIntensity = 0.05; 
 
+    // 2. High Ambient Light (0.8) and High Directional Light (1.2) produce the vivid look
     world.scene().add(new THREE.AmbientLight(0xffffff, 0.8)); 
+    
+    // 3. Directional Light
     const dir = new THREE.DirectionalLight(0xffffff, 1.2); 
     dir.position.set(5,3,5);
     world.scene().add(dir);
@@ -161,7 +179,8 @@ function showMusicCard(title, tracks, artist = null) {
   cardTitle.innerHTML = `<strong>${title}</strong>`;
   
   if (!tracks || tracks.length === 0) {
-    cardBody.innerHTML = "<p>No Afrobeats music results found for this query/region, or chart data is unavailable.</p>";
+    // 💥 Updated message to reflect generic chart data
+    cardBody.innerHTML = "<p>No Top Tracks found for this region, or chart data is unavailable.</p>";
   } else {
     // Optional Artist Header for search results - NOW RESTORED
     let artistHeader = '';
@@ -181,12 +200,35 @@ function showMusicCard(title, tracks, artist = null) {
     const getRankChange = (currentRank, oldRank) => {
         if (!oldRank || oldRank === 'N/A' || oldRank === 0) return `<span style="color:#00ccff;">NEW</span>`;
         if (currentRank < oldRank) return `<span style="color:#00ff00;">▲ ${oldRank - currentRank}</span>`; // Moved Up
-        if (currentRank > oldRank) return `<span style="color:#ff0000;">▼ ${currentRank - currentRank}</span>`; // Moved Down
+        // 💡 FIX: Correctly calculate rank difference for "Moved Down"
+        if (currentRank > oldRank) return `<span style="color:#ff0000;">▼ ${currentRank - oldRank}</span>`; // Moved Down
         return `<span style="color:#fff;">—</span>`; // No Change
+    };
+    
+    // 💥 NEW: Helper function to check if a track/artist is Afrobeats (for highlighting)
+    const isAfrobeats = (track) => {
+        // CRITICAL FIX: Ensure 'track' is valid before trying to read properties
+        if (!track) return false; 
+        
+        // Safely assign properties, defaulting to empty string
+        const artistName = track.artistName || '';
+        const trackTitle = track.title || ''; 
+        
+        return AFROBEATS_ARTISTS.some(afroArtist => 
+            // Use the safely defined variables
+            artistName.toLowerCase().includes(afroArtist.toLowerCase()) || 
+            trackTitle.toLowerCase().includes(afroArtist.toLowerCase()) // Check for featured artists in title
+        );
     };
 
     // Generate the HTML for the list of songs
-    const tracksList = tracks.slice(0, 10).map((t, i) => { // Limit to top 10
+    // 💥 Displays up to 50 tracks
+    const tracksList = tracks.slice(0, 50).map((t, i) => { 
+      // Determine if this track needs highlighting
+      const highlightStyle = isAfrobeats(t) 
+        ? 'background: rgba(0, 255, 214, 0.1); border: 1px solid #00ffd6; box-shadow: 0 0 5px #00ffd6;' 
+        : '';
+        
       // Extract data fields
       const officialRank = t.rank > 0 ? t.rank : 0; 
       const oldPosition = t.oldPosition || 'N/A';
@@ -211,12 +253,15 @@ function showMusicCard(title, tracks, artist = null) {
         : `<div style="font-size:11px; color:#aaa; margin-top:3px;">Popularity: ${trackPopularity}/100</div>`;
 
       // 3. Secondary detail (The player itself)
+      // 💥 Audio player included only if the backend found the preview URL
+      // This is the functional "play button" you were asking for
       const secondaryDetail = previewUrl 
         ? `<audio controls src="${previewUrl}" style="width:100%; margin-top:5px; height: 30px;"></audio>` 
-        : ''; // No player if no preview
+        : ''; 
 
+      // 💥 Apply the highlight style to the track container
       return `
-      <div style="margin-bottom:12px; padding-bottom:8px; display:flex; gap:10px; align-items:center; border-bottom: 1px dashed rgba(0,255,214,0.1);">
+      <div style="margin-bottom:12px; padding:10px; display:flex; gap:10px; align-items:center; border-bottom: 1px dashed rgba(0,255,214,0.1); border-radius: 5px; ${highlightStyle}">
         <div style="font-size:1.5em; font-weight:bold; color:#00ccff;">${rankLabel}</div>
         <img src="${imageUrl}" style="width:40px; height:40px; border-radius:3px;">
         <div style="flex:1;">
@@ -251,22 +296,12 @@ world.onPolygonClick(async f=>{
   
   const tracksData = await getCountryTrending(countryCode);
   
-  // Afrobeats Filtering Logic:
-  const afrobeatsArtists = ['Wizkid', 'Burna Boy', 'Davido', 'Rema', 'Tems', 'Asake', 'Tiwa Savage', 'Fireboy DML', 'CKay', 'Ayra Starr', 'Patoranking'];
+  // 💥 GLOBAL FOCUS: Display all tracks returned by Last.fm (no filtering)
   
-  const filteredTracks = tracksData.tracks.filter(track => {
-      // Use the merged artistName property (from merged data)
-      const artistName = track.artist || track.artistName || '';
-      
-      // Check if the artist name (case-insensitive) is in our list
-      return afrobeatsArtists.some(afroArtist => 
-          artistName.toLowerCase().includes(afroArtist.toLowerCase())
-      );
-  });
+  let title = `Global Beat: ${tracksData.chartName} in ${countryName}`;
   
-  let title = `Official Afrobeats Artists on ${tracksData.chartName} in ${countryName}`;
-  
-  showMusicCard(title, filteredTracks); 
+  // Use all tracks returned by Last.fm (no filtering)
+  showMusicCard(title, tracksData.tracks); 
 });
 
 // 2. Search Button Click (Artist/Track Search)
@@ -290,8 +325,8 @@ async function handleSearch() {
     // Convert Alpha-2 codes to Alpha-3 codes (ISO-3) required by the globe
     const iso3List = availableCountries
       .map(code => {
-        const match = isoMap.find(c => c.alpha2 === code);
-        return match?.alpha3;
+        const match = isoMap.find(c => (c["alpha-2"] || c.alpha2) === code);
+        return match?.["alpha-3"] || match?.alpha3 || match?.["country-code"];
       })
       .filter(Boolean);
 
@@ -318,7 +353,7 @@ searchInput.addEventListener("keypress", (e) => {
 // 3. Card Close
 cardClose.onclick = () => card.style.display = "none";
 
-// ================== 💥 NEW: VOICE AI LOGIC ==================
+// ================== VOICE AI LOGIC (Removed Mic Button) ==================
 
 // Function to execute commands from the AI (e.g., search or zoom)
 function handleAICommand(command) {
@@ -327,158 +362,13 @@ function handleAICommand(command) {
         handleSearch(); 
     } else if (command.command === 'VIDEO_SEARCH') { // Handle the new video search command
         const query = encodeURIComponent(command.value);
-        const url = `http://googleusercontent.com/youtube.com/results?search_query=${query} official video`;
+        // 💡 FIX: Use standard Google/YouTube search URL instead of an unresolvable domain
+        const url = `https://www.youtube.com/results?search_query=${query} official music video`;
         
         window.open(url, '_blank');
-        
-        const audioText = `Searching for ${command.value} music and video results now.`;
-        sendTextToSpeech(audioText);
     } else {
         console.warn("AI returned an unrecognized command:", command);
-        // Default audio response for unknown commands
-        sendTextToSpeech("I didn't understand that command. Please ask a question or search for an artist.");
     }
-}
-
-// Send simple text for TTS confirmation
-async function sendTextToSpeech(text) {
-    micBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; 
-    micBtn.disabled = true;
-
-    try {
-        const response = await fetch(`${AI_API_URL}/voice/text`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: text })
-        });
-        
-        if (!response.ok) throw new Error('TTS Server Error.');
-        
-        const audioBlob = await response.blob();
-        const audioUrl = URL.createObjectURL(audioBlob);
-        
-        audio = new Audio(audioUrl);
-        audio.play();
-
-        audio.onended = () => {
-            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-            micBtn.disabled = false;
-        };
-
-    } catch (error) {
-        console.error("TTS confirmation failed:", error);
-        micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-        micBtn.disabled = false;
-        alert(`AI Feedback (TTS failed): ${text}`);
-    }
-}
-
-
-// Record audio using a clean Promise (Mirrors your guide's logic structure)
-function recordAudio(stream) {
-  const recorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-  const chunks = [];
-
-  return new Promise((resolve, reject) => {
-    recorder.ondataavailable = (e) => chunks.push(e.data);
-    recorder.onstop = () => {
-      const blob = new Blob(chunks, { type: "audio/webm" });
-      resolve(blob);
-    };
-    recorder.onerror = (e) => reject(e);
-    
-    recorder.start();
-    mediaRecorder = recorder; // Store globally to allow stopping via button
-  });
-}
-
-// Function to send audio blob to the server
-async function sendAudio(audioBlob) {
-    micBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; 
-    micBtn.disabled = true;
-
-    const formData = new FormData();
-    // CRITICAL: Use .mp3 extension for Whisper compatibility
-    formData.append('audio', audioBlob, 'query.mp3'); 
-
-    try {
-        const response = await fetch(`${AI_API_URL}/voice`, {
-            method: 'POST',
-            body: formData,
-        });
-
-        if (!response.ok) throw new Error('AI Server Error.');
-        
-        const contentType = response.headers.get('content-type');
-
-        if (contentType && contentType.includes('application/json')) {
-            const command = await response.json();
-            handleAICommand(command);
-            
-        } else if (contentType && contentType.includes('audio/mpeg')) {
-            const audioBlob = await response.blob();
-            const audioUrl = URL.createObjectURL(audioBlob);
-            
-            audio = new Audio(audioUrl);
-            audio.play();
-
-            audio.onended = () => {
-                micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-                micBtn.disabled = false;
-            };
-        } else {
-             throw new Error("Invalid response type from AI server.");
-        }
-
-    } catch (error) {
-        console.error("Error sending audio:", error);
-        alert('Error contacting AI server. Check console for details.');
-    } finally {
-        if (!audio || audio.ended) {
-            micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-            micBtn.disabled = false;
-        }
-    }
-}
-
-
-// Main function to start recording flow
-async function startRecordingFlow() {
-    if (!micBtn) return;
-    let stream;
-    try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        
-        micBtn.classList.add('active');
-        micBtn.innerHTML = '<i class="fas fa-stop"></i>';
-        
-        const audioBlob = await recordAudio(stream);
-
-        await sendAudio(audioBlob);
-        
-    } catch (err) {
-        console.error('Error accessing microphone:', err);
-        alert('Could not access microphone. Ensure your browser grants permissions.');
-        micBtn.classList.remove('active');
-        micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-    } finally {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-        }
-        micBtn.classList.remove('active');
-    }
-}
-
-
-// Toggle recording state
-if (micBtn) {
-    micBtn.onclick = () => {
-        if (mediaRecorder && mediaRecorder.state === 'recording') {
-            mediaRecorder.stop();
-        } else {
-            startRecordingFlow(); // Use the new flow function
-        }
-    };
 }
 
 
@@ -507,17 +397,23 @@ resize();
 function pulse(t){
   requestAnimationFrame(pulse);
   
-  // 💡 FIX 1: CRITICAL SAFETY CHECK
+  // 💡 CRITICAL SAFETY CHECK
   if (!world || typeof world.rotation === 'undefined') return; 
 
-  // Add slow, continuous rotation on the Y-axis
-  world.rotation.set(0, t * 0.0003, 0); 
+  // 💥 FINAL ROTATION FIX: Using controls for continuous rotation stability
+  if (world.controls()) {
+    // Rotates the globe left by a small, fixed amount (0.003 radians) on every frame.
+    world.controls().rotateLeft(0.003); 
+  }
 
   const pts = world.pointsData();
   if(!pts) return;
-  pts.forEach(p=>{
-    p.size = 0.03 + 0.04*Math.abs(Math.sin((t*0.002)+(p.lat||0)));
-  });
-  world.pointAltitude(d=>d.size);
+  // Ensure the points data is not empty before iterating
+  if(pts.length > 0) { 
+      pts.forEach(p=>{
+        p.size = 0.03 + 0.04*Math.abs(Math.sin((t*0.002)+(p.lat||0)));
+      });
+      world.pointAltitude(d=>d.size);
+  }
 }
 pulse();

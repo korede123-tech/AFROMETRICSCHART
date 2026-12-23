@@ -27,14 +27,14 @@ startBtn.addEventListener("click", async () => {
       // 2️⃣ Send to STT endpoint
       const formData = new FormData();
       formData.append("file", wavBlob, "speech.wav");
-      const transRes = await fetch("http://localhost:3000/api/transcribe", { method: "POST", body: formData });
+      const transRes = await fetch("/api/transcribe", { method: "POST", body: formData });
       const userData = await transRes.json();
       const userText = userData.text?.trim();
       if (!userText || !keepListening) continue;
       status.innerText = `You said: "${userText}"`;
 
       // 3️⃣ Send to Chat endpoint
-      const chatRes = await fetch("http://localhost:3000/api/chat", {
+      const chatRes = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt: userText }),
@@ -45,7 +45,7 @@ startBtn.addEventListener("click", async () => {
       status.innerText = `Bisi says: "${reply}"`;
 
       // 4️⃣ Send to TTS endpoint
-      const ttsRes = await fetch("http://localhost:3000/api/tts", {
+      const ttsRes = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: reply }),

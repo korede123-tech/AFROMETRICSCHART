@@ -1,3 +1,4 @@
+// public/app.js
 // ==========================
 // ELEMENTS
 // ==========================
@@ -9,10 +10,13 @@ const cardBody = document.getElementById('card-body');
 const cardClose = document.getElementById('card-close');
 const searchInput = document.getElementById("search");
 const searchBtn = document.getElementById("search-btn");
+const loadChartBtn = document.getElementById("load-chart-btn");
+const chartCategory = document.getElementById("chart-category");
+const chartCountry = document.getElementById("chart-country");
 
-// 💡 FIX 1 (PORTABILITY): Remove hardcoded BASE_URL. Use empty string for relative paths.
-// The browser will automatically use the current host (e.g., your laptop's address or Vercel's domain).
-const BASE_URL = ""; 
+// Use the current origin in local development, previews, and production.
+const BASE_URL = window.location.origin;
+
 const SPOTIFY_API_URL = `${BASE_URL}/api/spotify`;
 const AI_API_URL = `${BASE_URL}/api/ai`; 
 
@@ -35,7 +39,6 @@ const AFROBEATS_ARTISTS = [
  */
 async function searchArtist(query) {
   try {
-    // 💡 FIX 2 (PORTABILITY): Uses relative path for API endpoint
     const res = await fetch(`${SPOTIFY_API_URL}/search?q=${encodeURIComponent(query)}`); 
     // Backend now returns { artist: {...}, topTracks: [...] }
     return await res.json(); 
@@ -47,20 +50,78 @@ async function searchArtist(query) {
 
 async function getCountryTrending(countryCode) {
   try {
-    // 💡 FIX 3 (PORTABILITY): Uses relative path for API endpoint
     const res = await fetch(`${SPOTIFY_API_URL}/country?countryCode=${encodeURIComponent(countryCode)}`); 
-    return await res.json(); 
+    const body = await res.text();
+    const data = JSON.parse(body);
+    if (!res.ok) throw new Error(data.error || `Country chart failed (${res.status})`);
+    return data;
   } catch (e) {
     console.error("Country Tracks error:", e);
-    return { chartName: 'Error', tracks: [] };
+    return { chartName: 'Error', tracks: [], error: e.message };
   }
 }
 
-// 💡 FIX 4 (PORTABILITY): Function to load the country code map (local fetch)
+async function loadScrapedChart(source) {
+  const endpoint = source === "apple" ? "/api/charts/apple?country=global" : "/api/charts/spotify?country=global";
+  const response = await fetch(endpoint);
+  const body = await response.text();
+  let data;
+  try {
+    data = JSON.parse(body);
+  } catch {
+    throw new Error(`The running AfroMetrics server returned HTML instead of JSON. Restart it with: npm run dev (HTTP ${response.status}).`);
+  }
+  if (!response.ok || !data.tracks?.length) throw new Error(data.error || "Chart scraper is unavailable");
+  showMusicCard(data.chartName, data.tracks);
+}
+
+async function loadCatalogChart() {
+  const [period, category] = chartCategory.value.split(":");
+  const response = await fetch(`/api/charts/catalog?period=${period}&category=${category}&country=${encodeURIComponent(chartCountry.value)}`);
+  const body = await response.text();
+  let data;
+  try { data = JSON.parse(body); } catch { throw new Error(`Chart server returned HTML instead of JSON (HTTP ${response.status}). Restart with npm run dev.`); }
+  if (!response.ok || !data.tracks?.length) throw new Error(data.error || "Chart unavailable");
+  showMusicCard(data.chartName, data.tracks);
+}
+
+async function handleChartButton(button, source) {
+  button.disabled = true;
+  const originalText = button.textContent;
+  button.textContent = "Loading...";
+  try {
+    await loadScrapedChart(source);
+  } catch (error) {
+    cardTitle.innerHTML = "<strong>Chart service unavailable</strong>";
+    cardBody.innerHTML = `<p>${error.message}</p><p>Start the local scraper services on ports 8000 and 8001.</p>`;
+    card.style.display = "block";
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
+
+loadChartBtn?.addEventListener("click", async () => {
+  loadChartBtn.disabled = true;
+  const originalText = loadChartBtn.textContent;
+  loadChartBtn.textContent = "Loading...";
+  try {
+    await loadCatalogChart();
+  } catch (error) {
+    cardTitle.innerHTML = "<strong>Chart unavailable</strong>";
+    cardBody.innerHTML = `<p>${error.message}</p>`;
+    card.style.display = "block";
+  } finally {
+    loadChartBtn.disabled = false;
+    loadChartBtn.textContent = originalText;
+  }
+});
+
+// 💡 FIX 2: Function to load the country code map (local fetch)
 async function loadIso3Map() {
     if (iso3Map) return iso3Map;
     try {
-        // Uses relative path for local asset fetch
+        // Correct path for Vercel static serving: root-relative
         const response = await fetch(`${BASE_URL}/countries.json`); 
         iso3Map = await response.json();
         return iso3Map;
@@ -96,11 +157,6 @@ function highlightCountries(iso3CodeList) {
 // ==========================
 // INIT GLOBE
 // ==========================
-// Ensure THREE.js is available for THREE.Color/THREE.AmbientLight/THREE.DirectionalLight
-if(typeof THREE === 'undefined') {
-    console.error("THREE.js is not loaded. Ensure globe.gl script is loaded first.");
-}
-
 // 🎯 Reverting to the exact properties that produced the correct visual look (Image 2)
 const world = Globe()(container)
   .globeImageUrl("https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg")
@@ -120,7 +176,7 @@ window.world = world;
 const earthMat = world.globeMaterial();
 earthMat.transparent = true;
 earthMat.opacity = 0.85;
-if (typeof THREE !== 'undefined') {
+if (window.THREE) {
     const THREE = window.THREE; // Ensure THREE is correctly referenced from global scope if available
     
     // 💡 LIGHTING: Ensuring correct light levels for the visual style
@@ -135,7 +191,7 @@ if (typeof THREE !== 'undefined') {
 
     earthMat.emissive = new THREE.Color("#00ffd6");
     earthMat.emissiveIntensity = 0.05; 
-
+    
     // 2. High Ambient Light (0.8) and High Directional Light (1.2) produce the vivid look
     world.scene().add(new THREE.AmbientLight(0xffffff, 0.8)); 
     
@@ -182,8 +238,7 @@ function showMusicCard(title, tracks, artist = null) {
   cardTitle.innerHTML = `<strong>${title}</strong>`;
   
   if (!tracks || tracks.length === 0) {
-    // 💥 Updated message to reflect generic chart data
-    cardBody.innerHTML = "<p>No Top Tracks found for this region, or chart data is unavailable.</p>";
+    cardBody.innerHTML = `<p>${artist?.error || "No Top Tracks found for this region, or chart data is unavailable."}</p>`;
   } else {
     // Optional Artist Header for search results - NOW RESTORED
     let artistHeader = '';
@@ -240,6 +295,7 @@ function showMusicCard(title, tracks, artist = null) {
       const trackName = t.title || t.name || (t.track && t.track.name);
       const trackArtist = t.artistName || t.artist || (t.artists ? t.artists[0].name : (t.track && t.track.artists ? t.track.artists[0].name : 'Unknown'));
       const previewUrl = t.preview_url || (t.track && t.track.preview_url);
+      const spotifyUrl = t.spotify_url || (t.track && t.track.external_urls && t.track.external_urls.spotify);
       const imageUrl = t.image || (t.album && t.album.images && t.album.images[0]?.url) || (t.track && t.track.album && t.track.album.images[0]?.url) || '';
       const trackPopularity = t.popularity || (t.track && t.track.popularity) || 0; 
 
@@ -258,9 +314,11 @@ function showMusicCard(title, tracks, artist = null) {
       // 3. Secondary detail (The player itself)
       // 💥 Audio player included only if the backend found the preview URL
       // This is the functional "play button" you were asking for
-      const secondaryDetail = previewUrl 
-        ? `<audio controls src="${previewUrl}" style="width:100%; margin-top:5px; height: 30px;"></audio>` 
-        : ''; 
+      const secondaryDetail = previewUrl
+        ? `<audio controls preload="none" src="${previewUrl}" style="width:100%; margin-top:5px; height: 30px;"></audio>`
+        : spotifyUrl
+          ? `<a href="${spotifyUrl}" target="_blank" rel="noopener" style="display:inline-block; margin-top:6px; color:#00ffd6;">Open in Spotify ↗</a>`
+          : '<span style="display:block; margin-top:6px; color:#779; font-size:11px;">Preview unavailable</span>';
 
       // 💥 Apply the highlight style to the track container
       return `
@@ -304,7 +362,7 @@ world.onPolygonClick(async f=>{
   let title = `Global Beat: ${tracksData.chartName} in ${countryName}`;
   
   // Use all tracks returned by Last.fm (no filtering)
-  showMusicCard(title, tracksData.tracks); 
+  showMusicCard(title, tracksData.tracks, tracksData.error ? { error: tracksData.error } : null); 
 });
 
 // 2. Search Button Click (Artist/Track Search)
@@ -328,8 +386,8 @@ async function handleSearch() {
     // Convert Alpha-2 codes to Alpha-3 codes (ISO-3) required by the globe
     const iso3List = availableCountries
       .map(code => {
-        const match = isoMap.find(c => c.alpha2 === code);
-        return match?.alpha3;
+        const match = isoMap.find(c => (c["alpha-2"] || c.alpha2) === code);
+        return match?.["alpha-3"] || match?.alpha3 || match?.["country-code"];
       })
       .filter(Boolean);
 
