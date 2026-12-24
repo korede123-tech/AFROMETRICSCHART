@@ -1,6 +1,6 @@
 # AfroMetrics
 
-AfroMetrics is a browser-based Afrobeats globe with Spotify artist search, Last.fm country charts, and optional voice chat through OpenAI and ElevenLabs.
+AfroMetrics is a browser-based Afrobeats globe with Spotify artist search, Country charts, and voice chat building in progress through OpenAI and ElevenLabs.
 
 ## Local development
 
